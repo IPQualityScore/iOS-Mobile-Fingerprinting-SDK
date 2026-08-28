@@ -15,8 +15,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "IPQualityScore",
-            url: "https://downloads.ipqualityscore.com/swift/fraudengine/2.7.1/IPQualityScore.xcframework.zip",
-            checksum: "ede4fcbf4ece9e63ad2da59b4a58bf2ccc6134a4eadbb9e2eafc8fdc2d62de0f"
+            url: "https://downloads.ipqualityscore.com/swift/fraudengine/2.8.0/IPQualityScore.xcframework.zip",
+            checksum: "1c74e26f8be85e150e16318609f105397623337505b93d0105e02c39cf0ee0ae"
         )
     ]
 )
