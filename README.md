@@ -113,8 +113,22 @@ MobileTracker.verifyPhone("INSERT_TEST_PHONE_NUMBER_HERE") { result in
 
 For a detailed breakdown of the response parameters, see [here](https://www.ipqualityscore.com/documentation/phone-number-validation-api/response-parameters).
 
+**Country hint.** The SDK sends a `country` hint alongside the number so that national-format numbers resolve correctly. By default the hint is the device's locale region (for example `US`); when `askLocationPermission` is enabled and the user has granted location access, the country of the device's current location is prepended (for example `MX,US`). Numbers that already carry a country code should be passed with a leading `+` (for example `+447911123456`) — for those the automatic hint is omitted so the number is parsed as international.
+
+To supply your own hint instead, call `MobileTracker.setCountryString(countryList: "GB,DE")` before `verifyPhone`. A non-empty value is sent as-is and replaces the automatic hint; pass `""` to return to automatic behaviour. This applies to both `verifyPhone` and `verifyPhoneObjC`.
+
+### Error handling
+Every lookup calls exactly one of `success` or `failure`, on the main thread. `failure` receives:
+- `IPQSError.httpStatus(code)` when the server answers with a non-2xx status (also logged as `REWSC-<code>`),
+- `IPQSError.invalidResponse` when the response is not an HTTP response,
+- `IPQSError.emptyResponse` when the server answers 2xx with no body (also logged as `RDRN`),
+- a `URLError` for connectivity/transport failures,
+- a `DecodingError` when the body is not the expected JSON.
+
+In Swift, pattern-match on `IPQSError`. From Objective-C (`...ObjC` variants) each of these arrives as an `NSError`; use `localizedDescription` rather than casting to the Swift enum.
+
 ### Configurations
-We have five variables that configure the behaviour of IPQS listed below (all are false or null by default):
+The following settings configure the behaviour of IPQS (all are false or null by default):
 - `askLocationPermission : Bool` - When set to FALSE, IPQS will not collect the user's location regardless of permissions granted to the app. When set to TRUE, IPQS will request to obtain the user's location and collect it if the permission is granted. This variable is set to FALSE by default.
     - If not already managing location permissions, you will need to add a usage description to your info.plist.
     - Add a new line with the key NSLocationWhenInUseUsageDescription
@@ -144,6 +158,10 @@ We have five variables that configure the behaviour of IPQS listed below (all ar
 
 - `customEndpoint : String` - When not set, remains null and directs to the default endpoint. To get a custom endpoint, please refer to our documentation online and get with support to set one up for your custom needs.
 
+- `setCountryString(countryList:)` - Optional explicit country hint for phone lookups; see *Phone Number Validation Lookup* above.
+
 ## Troubleshooting
-- IPQS error code: REWSC-404
-    - API key is missing or invalid
+- IPQS error code: REWSC-\<status\>
+    - The server answered with a non-2xx HTTP status; the same code is delivered to the `failure` callback as `IPQSError.httpStatus`. A 404 means the request reached an endpoint that does not exist (for example a misconfigured `customEndpoint`). An invalid or missing API key does **not** produce this code — the server answers 200 with `success: false` and an explanatory `message`.
+- IPQS error code: RDRN
+    - The server answered successfully but with an empty body; delivered to `failure` as `IPQSError.emptyResponse`.
